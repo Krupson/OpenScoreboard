@@ -20,8 +20,13 @@ OneButton switchSidesButton;
 
 NetworkServer server(SERVER_PORT);
 
+enum ScoreboardCommand { CMD_T1_ADD, CMD_T2_ADD };
+static QueueHandle_t scoreboardQueue;
+
 void setupServer();
 void handleServer();
+void scoreboardTask(void *param);
+void serverTask(void *param);
 
 void setup() {
     pinMode(WIFI_ENABLE, OUTPUT);
@@ -57,16 +62,43 @@ void setup() {
     team1SubButton.attachLongPressStop([]() { scoreboard.onBrightnessSave(); });
 
     scoreboard.begin();
+
+    scoreboardQueue = xQueueCreate(10, sizeof(ScoreboardCommand));
+
+    xTaskCreate(scoreboardTask, "scoreboard", 4096, nullptr, 1, nullptr);
+    xTaskCreate(serverTask, "server", 8192, nullptr, 1, nullptr);
 }
 
 void loop() {
-    handleServer();
-    team1AddButton.tick();
-    team1SubButton.tick();
-    team2AddButton.tick();
-    team2SubButton.tick();
-    resetScoreButton.tick();
-    switchSidesButton.tick();
+    vTaskDelete(nullptr);
+}
+
+void scoreboardTask(void *param) {
+    while (true) {
+        ScoreboardCommand cmd;
+        while (xQueueReceive(scoreboardQueue, &cmd, 0) == pdTRUE) {
+            switch (cmd) {
+                case CMD_T1_ADD: scoreboard.onT1Add(); break;
+                case CMD_T2_ADD: scoreboard.onT2Add(); break;
+            }
+        }
+
+        team1AddButton.tick();
+        team1SubButton.tick();
+        team2AddButton.tick();
+        team2SubButton.tick();
+        resetScoreButton.tick();
+        switchSidesButton.tick();
+
+        vTaskDelay(pdMS_TO_TICKS(10));
+    }
+}
+
+void serverTask(void *param) {
+    while (true) {
+        handleServer();
+        taskYIELD();
+    }
 }
 
 void setupServer() {
@@ -127,10 +159,12 @@ void handleServer() {
                 }
 
                 if (currentLine.endsWith("GET /T1")) {
-                    scoreboard.onT1Add();
+                    ScoreboardCommand cmd = CMD_T1_ADD;
+                    xQueueSend(scoreboardQueue, &cmd, 0);
                 }
                 if (currentLine.endsWith("GET /T2")) {
-                    scoreboard.onT2Add();
+                    ScoreboardCommand cmd = CMD_T2_ADD;
+                    xQueueSend(scoreboardQueue, &cmd, 0);
                 }
             }
         }
