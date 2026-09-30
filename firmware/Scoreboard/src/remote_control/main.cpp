@@ -88,6 +88,7 @@ static bool initDisplayAndLvgl() {
 
 // Setup power management
 XPowersPMU power;
+
 void adcOn() {
     power.enableTemperatureMeasure();
     // Enable internal ADC detection
@@ -106,10 +107,14 @@ void adcOff() {
     power.disableSystemVoltageMeasure();
 }
 
+enum UiMode : uint8_t { Charging, Normal } uiMode;
+
 struct UiMessage {
-    enum Type : uint8_t { Battery, Connection, Score, Loading, PowerHold, PowerHide, ShowScreen } type;
+    enum Type : uint8_t { SetUiMode, Battery, Connection, Score, Loading, PowerHold, PowerHide, ShowScreen } type;
 
     union {
+        UiMode uiMode;
+
         struct {
             uint8_t pct;
             bool charging;
@@ -265,10 +270,9 @@ void uiTask(void *param) {
         ui.setScore(score[0], score[1]);
     }*/
 
-    ui.setConnection(true, 3);
+    /*ui.setConnection(true, 3);
     ui.showMenu();
-    ui.setScore(score[0], score[1]);
-
+    ui.setScore(score[0], score[1]);*/
 
     unsigned long lastBatteryRead = 0;
     unsigned long lastChargingCheck = 0;
@@ -284,6 +288,16 @@ void uiTask(void *param) {
         UiMessage message;
         while (xQueueReceive(uiQueue, &message, 0) == pdTRUE) {
             switch (message.type) {
+                case UiMessage::SetUiMode:
+                    switch (message.uiMode) {
+                        case Charging:
+                            ui.showCharging();
+                            break;
+                        case Normal:
+                            ui.showConnecting();
+                            break;
+                    }
+                    break;
                 case UiMessage::Battery:
                     ui.setBattery(message.battery.pct, message.battery.charging);
                     break;
@@ -324,6 +338,17 @@ void uiTask(void *param) {
 }
 
 void powerManagementTask(void *param) {
+    UiMessage uiModeMsg{};
+    uiModeMsg.type = UiMessage::SetUiMode;
+    if (!power.isDischarge()) {
+    //if (power.getPowerOnSource() == XPOWER_POWERON_SRC_VBUS_INSERT) { // not working?
+        //uiModeMsg.uiMode = Charging;
+        uiModeMsg.uiMode = Normal;
+    } else {
+        uiModeMsg.uiMode = Normal;
+    }
+    xQueueSend(uiQueue, &uiModeMsg, 0);
+
     while (true) {
         UiMessage message{};
         message.type = UiMessage::Battery;
