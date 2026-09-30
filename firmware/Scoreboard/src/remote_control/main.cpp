@@ -1,35 +1,13 @@
 #include <Arduino.h>
+#include <OneButton.h>
+#include "ui/watch_ui.h"
 #include <Wire.h>
 #include <lvgl.h>
 #include "pin_config.h"
 #include "Arduino_GFX_Library.h"
 #include "Arduino_DriveBus_Library.h"
-#include "ui/watch_ui.h"
-#include <OneButton.h>
-#include "XPowersLib.h"
 
-WatchUI ui;
-OneButton bootButton;
-XPowersPMU power;
-
-void adcOn() {
-    power.enableTemperatureMeasure();
-    // Enable internal ADC detection
-    power.enableBattDetection();
-    power.enableVbusVoltageMeasure();
-    power.enableBattVoltageMeasure();
-    power.enableSystemVoltageMeasure();
-}
-
-void adcOff() {
-    power.disableTemperatureMeasure();
-    // Enable internal ADC detection
-    power.disableBattDetection();
-    power.disableVbusVoltageMeasure();
-    power.disableBattVoltageMeasure();
-    power.disableSystemVoltageMeasure();
-}
-
+// Setup UI
 static constexpr uint32_t LVGL_BUFFER_LINES = 20;
 
 Arduino_DataBus *bus = new Arduino_ESP32QSPI(LCD_CS, LCD_SCLK, LCD_SDIO0, LCD_SDIO1, LCD_SDIO2, LCD_SDIO3);
@@ -111,37 +89,65 @@ static bool initDisplayAndLvgl() {
     return true;
 }
 
-int score[] = {21, 37};
-uint32_t t1color = 0x2FD06A;
-uint32_t t2color = 0xFF4D4F;
+
+
+
+
+enum UiMessage { TEST1, TEST2 };
+
+static QueueHandle_t uiQueue;
+
+void setupUI();
+
+void setupPowerManagement();
+
+void setupServer();
+
+void uiTask(void *param);
+
+void powerManagementTask(void *param);
+
+void serverTask(void *param);
 
 void setup() {
-#ifdef DEV_DEVICE_INIT
-    DEV_DEVICE_INIT();
-#endif
+    setupUI();
+    setupPowerManagement();
+    setupServer();
 
-    if (!power.begin(Wire, AXP2101_SLAVE_ADDRESS, IIC_SDA, IIC_SCL)) {
-        while (1) {
-            delay(1000);
-        }
-    }
-
-
-    power.disableIRQ(XPOWERS_AXP2101_ALL_IRQ);
-    power.setChargeTargetVoltage(3);
-    // Clear all interrupt flags
-    power.clearIrqStatus();
-    // Enable the required interrupt function
-    power.enableIRQ(
-        XPOWERS_AXP2101_PKEY_SHORT_IRQ //POWER KEY
-    );
-    adcOn();
-
-    power.setPowerKeyPressOnTime(XPOWERS_POWERON_512MS);
-    power.setPowerKeyPressOffTime(XPOWERS_POWEROFF_4S);
 
     lvglReady = initDisplayAndLvgl();
     if (!lvglReady) return;
+
+
+
+
+    uiQueue = xQueueCreate(10, sizeof(UiMessage));
+
+    xTaskCreate(uiTask, "scoreboard", 8192, nullptr, 1, nullptr);
+    xTaskCreate(powerManagementTask, "powerManagement", 2048, nullptr, 1, nullptr);
+    xTaskCreate(serverTask, "server", 8192, nullptr, 1, nullptr);
+}
+
+void loop() {
+    vTaskDelete(nullptr);
+}
+
+void setupUI() {
+}
+
+void setupPowerManagement() {
+}
+
+void setupServer() {
+}
+
+int score[] = {21, 37};
+uint32_t t1color = 0x2FD06A;
+uint32_t t2color = 0xFF4D4F;
+WatchUI ui;
+OneButton bootButton;
+
+void uiTask(void *param) {
 
     ui.begin();
 
@@ -172,6 +178,8 @@ void setup() {
         ui.showGame();
     });
 
+
+
     bootButton.setup(9, INPUT, true);
     bootButton.attachPress([]() {
         ui.setEditMode(true);
@@ -181,24 +189,11 @@ void setup() {
     });
     bootButton.setIdleMs(10);
 
-    /*
-     *   ui.showConnecting();
-     *   ui.setConnection(true, 3);
-     *   ui.showMenu();
-     *   ui.setScore(12, 9);
-     *   ui.showGame();
-     *   ui.setEditMode(true);
-     *   ui.showLoading();
-     *   ui.hideLoading();
-     *   ui.showPowerOff(65, 1200);
-     *   ui.hidePowerOff();
-     *   ui.setBattery(67, true);
-     *   ui.showCharging();
-     */
 
 
-    bool isCharging = !power.isDischarge();
-    ui.setBattery(power.getBatteryPercent(), isCharging);
+    // bool isCharging = !power.isDischarge();
+    // ui.setBattery(power.getBatteryPercent(), isCharging);
+
     /*if (isCharging) {
         ui.showCharging();
     } else {
@@ -210,34 +205,45 @@ void setup() {
     ui.setConnection(true, 3);
     ui.showMenu();
     ui.setScore(score[0], score[1]);
+
+
+    unsigned long lastBatteryRead = 0;
+    unsigned long lastChargingCheck = 0;
+    unsigned long lastUIRender = 0;
+    while (true) {
+        if (!lvglReady) {
+            delay(1000);
+            return;
+        }
+        unsigned long now = millis();
+
+        bootButton.tick();
+
+        /*if (now - lastBatteryRead > 10000) {
+            ui.setBattery(power.getBatteryPercent(), !power.isDischarge());
+            lastBatteryRead = now;
+        }*/
+
+        /*if (now - lastChargingCheck > 500) {
+            ui.setBattery(power.getBatteryPercent(), !power.isDischarge());
+            lastChargingCheck = now;
+        }*/
+
+        lv_timer_handler();
+        vTaskDelay(pdMS_TO_TICKS(10));
+    }
 }
 
-unsigned long lastBatteryRead = 0;
-unsigned long lastChargingCheck = 0;
-unsigned long lastUIRender = 0;
-
-
-void loop() {
-    if (!lvglReady) {
-        delay(1000);
-        return;
+void powerManagementTask(void *param) {
+    while (true) {
+        // do nothing
+        taskYIELD();
     }
-    unsigned long now = millis();
+}
 
-    bootButton.tick();
-
-    /*if (now - lastBatteryRead > 10000) {
-        ui.setBattery(power.getBatteryPercent(), !power.isDischarge());
-        lastBatteryRead = now;
-    }*/
-
-    if (now - lastChargingCheck > 500) {
-        ui.setBattery(power.getBatteryPercent(), !power.isDischarge());
-        lastChargingCheck = now;
-    }
-
-    if (now - lastUIRender > 5) {
-        lv_timer_handler();
-        lastUIRender = now;
+void serverTask(void *param) {
+    while (true) {
+        // do nothing
+        taskYIELD();
     }
 }
