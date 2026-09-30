@@ -6,14 +6,34 @@
 #include "Arduino_DriveBus_Library.h"
 #include "ScoreboardUI.h"
 #include <OneButton.h>
+#include "XPowersLib.h"
 
 ScoreboardUI ui;
 OneButton bootButton;
+XPowersPMU power;
+
+void adcOn() {
+    power.enableTemperatureMeasure();
+    // Enable internal ADC detection
+    power.enableBattDetection();
+    power.enableVbusVoltageMeasure();
+    power.enableBattVoltageMeasure();
+    power.enableSystemVoltageMeasure();
+}
+
+void adcOff() {
+    power.disableTemperatureMeasure();
+    // Enable internal ADC detection
+    power.disableBattDetection();
+    power.disableVbusVoltageMeasure();
+    power.disableBattVoltageMeasure();
+    power.disableSystemVoltageMeasure();
+}
 
 static constexpr uint32_t LVGL_BUFFER_LINES = 20;
 
 Arduino_DataBus *bus = new Arduino_ESP32QSPI(LCD_CS, LCD_SCLK, LCD_SDIO0, LCD_SDIO1, LCD_SDIO2, LCD_SDIO3);
-Arduino_GFX *gfx = new Arduino_CO5300(bus, LCD_RESET, 0, LCD_WIDTH, LCD_HEIGHT, 22, 0, 0, 0);
+Arduino_CO5300 *gfx = new Arduino_CO5300(bus, LCD_RESET, 0, LCD_WIDTH, LCD_HEIGHT, 22, 0, 0, 0);
 
 std::shared_ptr<Arduino_IIC_DriveBus> IIC_Bus = std::make_shared<Arduino_HWIIC>(IIC_SDA, IIC_SCL, &Wire);
 
@@ -59,6 +79,7 @@ static void rounderCb(lv_event_t *e) {
 static bool initDisplayAndLvgl() {
     if (!gfx->begin()) return false;
     gfx->fillScreen(RGB565_BLACK);
+    gfx->setBrightness(128);
 
     Wire.begin(IIC_SDA, IIC_SCL);
     for (uint8_t i = 0; i < 5 && !touchReady; i++) {
@@ -98,6 +119,26 @@ void setup() {
 #ifdef DEV_DEVICE_INIT
     DEV_DEVICE_INIT();
 #endif
+
+    if (!power.begin(Wire, AXP2101_SLAVE_ADDRESS, IIC_SDA, IIC_SCL)) {
+        while (1) {
+            delay(1000);
+        }
+    }
+
+
+    power.disableIRQ(XPOWERS_AXP2101_ALL_IRQ);
+    power.setChargeTargetVoltage(3);
+    // Clear all interrupt flags
+    power.clearIrqStatus();
+    // Enable the required interrupt function
+    power.enableIRQ(
+        XPOWERS_AXP2101_PKEY_SHORT_IRQ //POWER KEY
+    );
+    adcOn();
+
+    power.setPowerKeyPressOnTime(XPOWERS_POWERON_512MS);
+    power.setPowerKeyPressOffTime(XPOWERS_POWEROFF_4S);
 
     lvglReady = initDisplayAndLvgl();
     if (!lvglReady) return;
@@ -156,18 +197,47 @@ void setup() {
      */
 
 
+    bool isCharging = !power.isDischarge();
+    ui.setBattery(power.getBatteryPercent(), isCharging);
+    /*if (isCharging) {
+        ui.showCharging();
+    } else {
+        ui.setConnection(true, 3);
+        ui.showMenu();
+        ui.setScore(score[0], score[1]);
+    }*/
+
     ui.setConnection(true, 3);
-    ui.setBattery(70, false);
     ui.showMenu();
     ui.setScore(score[0], score[1]);
 }
 
+unsigned long lastBatteryRead = 0;
+unsigned long lastChargingCheck = 0;
+unsigned long lastUIRender = 0;
+
+
 void loop() {
-    bootButton.tick();
     if (!lvglReady) {
         delay(1000);
         return;
     }
-    lv_timer_handler();
-    delay(5);
+    unsigned long now = millis();
+
+    bootButton.tick();
+
+    /*if (now - lastBatteryRead > 10000) {
+        ui.setBattery(power.getBatteryPercent(), !power.isDischarge());
+        lastBatteryRead = now;
+    }*/
+
+    if (now - lastChargingCheck > 500) {
+        ui.setBattery(power.getBatteryPercent(), !power.isDischarge());
+        lastChargingCheck = now;
+    }
+
+    if (now - lastUIRender > 5) {
+        lv_timer_handler();
+        lastUIRender = now;
+    }
 }
