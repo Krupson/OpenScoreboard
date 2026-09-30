@@ -209,7 +209,8 @@ void ScoreboardUI::buildStatusBar() {
 
     lv_obj_t *right = box(status_);
     lv_obj_set_size(right, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
-    flex(right, LV_FLEX_FLOW_ROW, LV_FLEX_ALIGN_END, LV_FLEX_ALIGN_CENTER, 8);
+
+    flex(right, LV_FLEX_FLOW_ROW, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, 8);
     battBolt_ = text(right, LV_SYMBOL_CHARGE, F_BODY, C_FG);
     battPct_ = text(right, "--%", F_SMALL, C_FG);
 
@@ -230,8 +231,7 @@ void ScoreboardUI::buildStatusBar() {
     fill(battFill_, hex(C_FG), 1);
 }
 
-void ScoreboardUI::buildLoadingOverlay()
-{
+void ScoreboardUI::buildLoadingOverlay() {
     loading_ = overlay(32);
     spinner(loading_, 84, 8);
     lv_obj_t *t = textBlock(loading_, 8);
@@ -239,8 +239,7 @@ void ScoreboardUI::buildLoadingOverlay()
     loadingSub_ = wrapText(t, "", F_BODY, C_MUTED);
 }
 
-void ScoreboardUI::buildPowerOverlay()
-{
+void ScoreboardUI::buildPowerOverlay() {
     power_ = overlay(60);
 
     lv_obj_t *icon = box(power_);
