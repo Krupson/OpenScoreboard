@@ -4,11 +4,11 @@
 #include "pin_config.h"
 #include "Arduino_GFX_Library.h"
 #include "Arduino_DriveBus_Library.h"
-#include "ScoreboardUI.h"
+#include "ui/watch_ui.h"
 #include <OneButton.h>
 #include "XPowersLib.h"
 
-ScoreboardUI ui;
+WatchUI ui;
 OneButton bootButton;
 XPowersPMU power;
 
@@ -147,11 +147,11 @@ void setup() {
 
     ui.setTeamColors(t1color, t2color);
 
-    ui.setOnPlus([](ScoreboardUI::Team team) {
+    ui.setOnPlus([](WatchUI::Team team) {
         score[(int) team]++;
         ui.setScore(score[0], score[1]);
     });
-    ui.setOnMinus([](ScoreboardUI::Team team) {
+    ui.setOnMinus([](WatchUI::Team team) {
         if (score[(int) team] > 0) {
             score[(int) team]--;
         }

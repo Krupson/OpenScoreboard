@@ -1,4 +1,4 @@
-#include "ScoreboardUI.h"
+#include "watch_ui.h"
 
 extern "C" {
 LV_FONT_DECLARE(ui_font_score_100);
@@ -166,7 +166,7 @@ namespace {
     }
 }
 
-void ScoreboardUI::begin() {
+void WatchUI::begin() {
     color_[0] = hex(TEAM_LEFT);
     color_[1] = hex(TEAM_RIGHT);
 
@@ -177,7 +177,7 @@ void ScoreboardUI::begin() {
     applyConnection();
 }
 
-void ScoreboardUI::buildStatusBar() {
+void WatchUI::buildStatusBar() {
     status_ = box(lv_layer_top());
     lv_obj_set_size(status_, W, STATUS_H);
     lv_obj_set_style_pad_top(status_, 16, 0);
@@ -231,7 +231,7 @@ void ScoreboardUI::buildStatusBar() {
     fill(battFill_, hex(C_FG), 1);
 }
 
-void ScoreboardUI::buildLoadingOverlay() {
+void WatchUI::buildLoadingOverlay() {
     loading_ = overlay(32);
     spinner(loading_, 84, 8);
     lv_obj_t *t = textBlock(loading_, 8);
@@ -239,7 +239,7 @@ void ScoreboardUI::buildLoadingOverlay() {
     loadingSub_ = wrapText(t, "", F_BODY, C_MUTED);
 }
 
-void ScoreboardUI::buildPowerOverlay() {
+void WatchUI::buildPowerOverlay() {
     power_ = overlay(60);
 
     lv_obj_t *icon = box(power_);
@@ -267,7 +267,7 @@ void ScoreboardUI::buildPowerOverlay() {
     powerLeft_ = text(prog, "", F_SMALL, C_LIGHT);
 }
 
-void ScoreboardUI::showLoading(const char *title, const char *subtitle) {
+void WatchUI::showLoading(const char *title, const char *subtitle) {
     if (!loading_ || screen_ == Screen::Charging) return;
     lv_label_set_text(loadingTitle_, title ? title : "");
     lv_label_set_text(loadingSub_, subtitle ? subtitle : "");
@@ -275,13 +275,13 @@ void ScoreboardUI::showLoading(const char *title, const char *subtitle) {
     setVisible(loading_, true);
 }
 
-void ScoreboardUI::hideLoading() { setVisible(loading_, false); }
+void WatchUI::hideLoading() { setVisible(loading_, false); }
 
-bool ScoreboardUI::loadingVisible() const {
+bool WatchUI::loadingVisible() const {
     return loading_ && !lv_obj_has_flag(loading_, LV_OBJ_FLAG_HIDDEN);
 }
 
-void ScoreboardUI::showPowerOff(uint8_t progressPercent, uint32_t remainingMs) {
+void WatchUI::showPowerOff(uint8_t progressPercent, uint32_t remainingMs) {
     if (!power_) return;
     if (progressPercent > 100) progressPercent = 100;
     lv_bar_set_value(powerBar_, progressPercent, LV_ANIM_OFF);
@@ -291,32 +291,32 @@ void ScoreboardUI::showPowerOff(uint8_t progressPercent, uint32_t remainingMs) {
     lv_obj_move_foreground(status_);
 }
 
-void ScoreboardUI::hidePowerOff() { setVisible(power_, false); }
+void WatchUI::hidePowerOff() { setVisible(power_, false); }
 
-bool ScoreboardUI::powerOffVisible() const {
+bool WatchUI::powerOffVisible() const {
     return power_ && !lv_obj_has_flag(power_, LV_OBJ_FLAG_HIDDEN);
 }
 
-void ScoreboardUI::resetScreenWidgets() {
+void WatchUI::resetScreenWidgets() {
     if (charge_.blinkTimer) lv_timer_delete(charge_.blinkTimer);
     game_ = {};
     menu_ = {};
     charge_ = {};
 }
 
-void ScoreboardUI::loadScreen(lv_obj_t *scr, Screen id, bool statusBar) {
+void WatchUI::loadScreen(lv_obj_t *scr, Screen id, bool statusBar) {
     screen_ = id;
     setVisible(status_, statusBar);
     lv_screen_load_anim(scr, LV_SCR_LOAD_ANIM_NONE, 0, 0, true);
 }
 
-void ScoreboardUI::showConnecting() {
+void WatchUI::showConnecting() {
     if (screen_ == Screen::Connecting) return;
     resetScreenWidgets();
     loadScreen(buildConnecting(), Screen::Connecting, true);
 }
 
-void ScoreboardUI::showMenu() {
+void WatchUI::showMenu() {
     if (screen_ == Screen::Menu) return;
     resetScreenWidgets();
     loadScreen(buildMenu(), Screen::Menu, true);
@@ -324,7 +324,7 @@ void ScoreboardUI::showMenu() {
     applyScore();
 }
 
-void ScoreboardUI::showGame(bool editMode) {
+void WatchUI::showGame(bool editMode) {
     edit_ = editMode;
     if (screen_ != Screen::Game) {
         resetScreenWidgets();
@@ -335,7 +335,7 @@ void ScoreboardUI::showGame(bool editMode) {
     applyEditVisibility();
 }
 
-void ScoreboardUI::showCharging() {
+void WatchUI::showCharging() {
     hideLoading();
     hidePowerOff();
     if (screen_ == Screen::Charging) return;
@@ -344,7 +344,7 @@ void ScoreboardUI::showCharging() {
     applyBattery();
 }
 
-lv_obj_t *ScoreboardUI::buildConnecting() {
+lv_obj_t *WatchUI::buildConnecting() {
     lv_obj_t *scr = newScreen();
     lv_obj_t *c = content(scr, true, 26);
     lv_obj_set_style_pad_hor(c, 30, 0);
@@ -361,7 +361,7 @@ lv_obj_t *ScoreboardUI::buildConnecting() {
     return scr;
 }
 
-lv_obj_t *ScoreboardUI::menuButton(lv_obj_t *parent, const char *symbol, const char *label, uint8_t action) {
+lv_obj_t *WatchUI::menuButton(lv_obj_t *parent, const char *symbol, const char *label, uint8_t action) {
     lv_obj_t *b = button(parent, 52, 16, hex(C_SURFACE));
     lv_obj_set_width(b, lv_pct(100));
     lv_obj_set_style_pad_left(b, 18, 0);
@@ -373,7 +373,7 @@ lv_obj_t *ScoreboardUI::menuButton(lv_obj_t *parent, const char *symbol, const c
     return b;
 }
 
-lv_obj_t *ScoreboardUI::buildMenu() {
+lv_obj_t *WatchUI::buildMenu() {
     lv_obj_t *scr = newScreen();
     lv_obj_t *c = content(scr, true, 10);
     lv_obj_set_flex_align(c, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
@@ -410,7 +410,7 @@ lv_obj_t *ScoreboardUI::buildMenu() {
     return scr;
 }
 
-lv_obj_t *ScoreboardUI::buildGame() {
+lv_obj_t *WatchUI::buildGame() {
     lv_obj_t *scr = newScreen();
     lv_obj_t *c = content(scr, true, 0);
     lv_obj_set_style_pad_hor(c, 22, 0);
@@ -449,12 +449,12 @@ lv_obj_t *ScoreboardUI::buildGame() {
     return scr;
 }
 
-void ScoreboardUI::setEditMode(bool on) {
+void WatchUI::setEditMode(bool on) {
     edit_ = on;
     applyEditVisibility();
 }
 
-void ScoreboardUI::applyEditVisibility() {
+void WatchUI::applyEditVisibility() {
     if (!game_.hint) return;
     for (int t = 0; t < 2; t++) {
         lv_obj_t *btns[2] = {game_.plus[t], game_.minus[t]};
@@ -467,7 +467,7 @@ void ScoreboardUI::applyEditVisibility() {
     setVisible(game_.hint, !edit_);
 }
 
-lv_obj_t *ScoreboardUI::buildCharging() {
+lv_obj_t *WatchUI::buildCharging() {
     lv_obj_t *scr = newScreen();
     lv_obj_t *c = content(scr, false, 22);
 
@@ -507,49 +507,49 @@ lv_obj_t *ScoreboardUI::buildCharging() {
     return scr;
 }
 
-void ScoreboardUI::blinkTimerCb(lv_timer_t *t) {
-    auto *self = static_cast<ScoreboardUI *>(lv_timer_get_user_data(t));
+void WatchUI::blinkTimerCb(lv_timer_t *t) {
+    auto *self = static_cast<WatchUI *>(lv_timer_get_user_data(t));
     if (!self || !self->charge_.blinkObj) return;
     self->charge_.blinkOn = !self->charge_.blinkOn;
     lv_obj_set_style_bg_opa(self->charge_.blinkObj, self->charge_.blinkOn ? LV_OPA_COVER : LV_OPA_30, 0);
 }
 
-void ScoreboardUI::setScore(uint16_t left, uint16_t right) {
+void WatchUI::setScore(uint16_t left, uint16_t right) {
     score_[0] = left;
     score_[1] = right;
     applyScore();
 }
 
-void ScoreboardUI::setTeamColors(uint32_t leftHex, uint32_t rightHex) {
+void WatchUI::setTeamColors(uint32_t leftHex, uint32_t rightHex) {
     setTeamColors(hex(leftHex), hex(rightHex));
 }
 
-void ScoreboardUI::setTeamColors(lv_color_t left, lv_color_t right) {
+void WatchUI::setTeamColors(lv_color_t left, lv_color_t right) {
     color_[0] = left;
     color_[1] = right;
     applyColors();
 }
 
-void ScoreboardUI::setBattery(uint8_t percent, bool charging) {
+void WatchUI::setBattery(uint8_t percent, bool charging) {
     battery_ = percent > 100 ? 100 : percent;
     charging_ = charging;
     applyBattery();
 }
 
-void ScoreboardUI::setConnection(bool connected, uint8_t bars) {
+void WatchUI::setConnection(bool connected, uint8_t bars) {
     connected_ = connected;
     bars_ = bars > 4 ? 4 : bars;
     applyConnection();
 }
 
-void ScoreboardUI::applyScore() {
+void WatchUI::applyScore() {
     for (int t = 0; t < 2; t++) {
         if (game_.score[t]) lv_label_set_text_fmt(game_.score[t], "%u", (unsigned) score_[t]);
         if (menu_.score[t]) lv_label_set_text_fmt(menu_.score[t], "%u", (unsigned) score_[t]);
     }
 }
 
-void ScoreboardUI::applyColors() {
+void WatchUI::applyColors() {
     for (int t = 0; t < 2; t++) {
         if (game_.score[t]) {
             lv_obj_set_style_text_color(game_.score[t], color_[t], 0);
@@ -561,7 +561,7 @@ void ScoreboardUI::applyColors() {
     }
 }
 
-void ScoreboardUI::applyBattery() {
+void WatchUI::applyBattery() {
     if (battPct_) {
         lv_label_set_text_fmt(battPct_, "%u%%", (unsigned) battery_);
         int32_t w = (18 * battery_ + 50) / 100;
@@ -589,7 +589,7 @@ void ScoreboardUI::applyBattery() {
     }
 }
 
-void ScoreboardUI::applyConnection() {
+void WatchUI::applyConnection() {
     if (!linkOk_) return;
     setVisible(linkOk_, connected_);
     setVisible(linkOff_, !connected_);
@@ -597,8 +597,8 @@ void ScoreboardUI::applyConnection() {
         lv_obj_set_style_bg_color(bar_[i], hex(i < bars_ ? C_FG : C_OUTLINE), 0);
 }
 
-void ScoreboardUI::scoreButtonEvent(lv_event_t *e) {
-    auto *self = static_cast<ScoreboardUI *>(lv_event_get_user_data(e));
+void WatchUI::scoreButtonEvent(lv_event_t *e) {
+    auto *self = static_cast<WatchUI *>(lv_event_get_user_data(e));
     lv_obj_t *btn = static_cast<lv_obj_t *>(lv_event_get_target(e));
     uintptr_t code = (uintptr_t) lv_obj_get_user_data(btn);
     if (!self || !self->edit_) return;
@@ -607,8 +607,8 @@ void ScoreboardUI::scoreButtonEvent(lv_event_t *e) {
     if (cb) cb(team);
 }
 
-void ScoreboardUI::menuButtonEvent(lv_event_t *e) {
-    auto *self = static_cast<ScoreboardUI *>(lv_event_get_user_data(e));
+void WatchUI::menuButtonEvent(lv_event_t *e) {
+    auto *self = static_cast<WatchUI *>(lv_event_get_user_data(e));
     lv_obj_t *btn = static_cast<lv_obj_t *>(lv_event_get_target(e));
     if (!self) return;
     switch ((uintptr_t) lv_obj_get_user_data(btn)) {

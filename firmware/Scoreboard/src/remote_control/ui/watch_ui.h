@@ -3,9 +3,9 @@
 #include <lvgl.h>
 #include <functional>
 
-class ScoreboardUI {
+class WatchUI {
 public:
-    enum class Team : uint8_t { Left = 0, Right = 1 };
+    enum class Team : uint8_t { T1 = 0, T2 = 1 };
     enum class Screen : uint8_t { None, Connecting, Menu, Game, Charging };
 
     using TeamCallback = std::function<void(Team team)>;
