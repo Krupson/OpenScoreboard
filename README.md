@@ -12,13 +12,16 @@ An open-sourced project of digital 3D-printed scoreboard based on ESP32C6 and so
 Click Tx_ADD and Tx_SUB buttons once to control score for choosen team.
 
 ### Switch sides
-Double click SWITCH_SIDES button to switch sides of team 1 and team 2.
+Long press SWITCH_SIDES button to switch sides of team 1 and team 2.
 
 ### Reset score
-Double click RESET_SCORE.
+Long press RESET_SCORE.
+
+## Enable WiFi
+Click WIFI/CONFIG button to enable WiFi connectivity (resets on power loss)
 
 ## Config mode
-In order to enter config mode long press SWITCH_SIDES button. While in config mode there will be "0000" displayed on the board. In order to exit config mode (and save new settings) long press SWITCH_SIDES again.
+In order to enter config mode long press WIFI/CONFIG button. While in config mode there will be "0000" displayed on the board. In order to exit config mode (and save new settings) long press WIFI/CONFIG button again.
 
 ### Change brightness
 While in config mode you can press and hold T1_ADD / T1_SUB buttons to increase or decrease brightness of the display.
@@ -44,10 +47,6 @@ In near future I am planning to export all STLs I have right now and create Bamb
 - Review RTOS code
 - Finish remote control server
 - Create remote control client firmware
-- Add support for temperature and humidity sensors
-- Add support for SD card logging (score + temp + hum over time)
 
 #### PCB
-- Add temperture and humidity sensor
-- Add SD card slot
-- Add support for battery
+- Make it as easy to solder as possible even for a soldering newbie
