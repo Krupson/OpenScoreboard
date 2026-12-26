@@ -6,6 +6,12 @@
 
 class Scoreboard {
 public:
+    enum Beep {
+        SHORT,
+        REGULAR,
+        LONG,
+        DOUBLE,
+    };
     void begin();
     void onT1Add();
     void onT1Sub();
@@ -17,6 +23,8 @@ public:
     void onBrightnessUp();
     void onBrightnessDown();
     void onBrightnessSave();
+    void beep(Beep beep);
+    void tick();
 
 private:
     struct PersistentViewState {
@@ -34,7 +42,11 @@ private:
     unsigned long lastBrightnessChange = 0;
     Preferences prefs;
     PersistentViewState viewState;
+    uint16_t buzzerTimes[3] = { 0, 0, 0 };
+    unsigned long lastBuzzerChange = 0;
+    int8_t buzzerTimeIndex = -1;
 
+    void handleBuzzer();
     bool canChangeScore();
     bool canChangeBrightness();
     void afterScoreChange();

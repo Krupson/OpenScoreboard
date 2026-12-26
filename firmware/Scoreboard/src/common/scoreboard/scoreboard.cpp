@@ -52,6 +52,7 @@ void Scoreboard::onT1Add() {
     }
     if (!canChangeScore()) return;
     if (viewState.team1 < 99) viewState.team1++;
+    beep(REGULAR);
     afterScoreChange();
 }
 
@@ -62,6 +63,7 @@ void Scoreboard::onT1Sub() {
     }
     if (!canChangeScore()) return;
     if (viewState.team1 > 0) viewState.team1--;
+    beep(REGULAR);
     afterScoreChange();
 }
 
@@ -72,6 +74,7 @@ void Scoreboard::onT2Add() {
     }
     if (!canChangeScore()) return;
     if (viewState.team2 < 99) viewState.team2++;
+    beep(REGULAR);
     afterScoreChange();
 }
 
@@ -82,6 +85,7 @@ void Scoreboard::onT2Sub() {
     }
     if (!canChangeScore()) return;
     if (viewState.team2 > 0) viewState.team2--;
+    beep(REGULAR);
     afterScoreChange();
 }
 
@@ -90,6 +94,7 @@ void Scoreboard::onResetScore() {
     if (!canChangeScore()) return;
     viewState.team1 = 0;
     viewState.team2 = 0;
+    beep(REGULAR);
     afterScoreChange();
 }
 
@@ -104,11 +109,17 @@ void Scoreboard::onSwitchSides() {
     viewState.team1Color = viewState.team2Color;
     viewState.team2Color = t1ColorTemp;
 
+    beep(REGULAR);
     afterScoreChange();
 }
 
 void Scoreboard::onConfigToggle() {
     inConfigMode = !inConfigMode;
+    if (inConfigMode) {
+        beep(REGULAR);
+    } else {
+        beep(DOUBLE);
+    }
     updateScoreBoard();
 }
 
@@ -116,7 +127,10 @@ void Scoreboard::onBrightnessUp() {
     if (!inConfigMode) return;
     if (!canChangeBrightness()) return;
     int newBrightness = viewState.brightness;
-    newBrightness = min(newBrightness + 1, 255);
+    newBrightness = min(newBrightness + 10, 255);
+    if (newBrightness != viewState.brightness) {
+        beep(SHORT);
+    }
     lastBrightnessChange = millis();
     viewState.brightness = newBrightness;
     viewState.crc = calcViewStateChecksum();
@@ -127,7 +141,10 @@ void Scoreboard::onBrightnessDown() {
     if (!inConfigMode) return;
     if (!canChangeBrightness()) return;
     int newBrightness = viewState.brightness;
-    newBrightness = max(newBrightness - 1, 10);
+    newBrightness = max(newBrightness - 10, 10);
+    if (newBrightness != viewState.brightness) {
+        beep(SHORT);
+    }
     lastBrightnessChange = millis();
     viewState.brightness = newBrightness;
     viewState.crc = calcViewStateChecksum();
@@ -140,6 +157,55 @@ void Scoreboard::onBrightnessSave() {
     updateScoreBoard();
 }
 
+void Scoreboard::beep(Beep beep) {
+    if (buzzerTimeIndex >= 0) return;
+    switch (beep) {
+        case SHORT:
+            buzzerTimes[0] = 2;
+            buzzerTimes[1] = 0;
+            buzzerTimes[2] = 0;
+            break;
+        case REGULAR:
+            buzzerTimes[0] = 50;
+            buzzerTimes[1] = 0;
+            buzzerTimes[2] = 0;
+            break;
+        case LONG:
+            buzzerTimes[0] = 350;
+            buzzerTimes[1] = 0;
+            buzzerTimes[2] = 0;
+            break;
+        case DOUBLE:
+            buzzerTimes[0] = 50;
+            buzzerTimes[1] = 100;
+            buzzerTimes[2] = 50;
+            break;
+    }
+    buzzerTimeIndex = 0;
+    lastBuzzerChange = millis();
+    digitalWrite(PIN_BUZZER, HIGH);
+}
+
+void Scoreboard::tick() {
+    handleBuzzer();
+}
+
+void Scoreboard::handleBuzzer() {
+    if (buzzerTimeIndex >= 0) {
+        uint16_t time = buzzerTimes[buzzerTimeIndex];
+        if (time > 0 && millis() - lastBuzzerChange > time) {
+            digitalWrite(PIN_BUZZER, buzzerTimeIndex % 2 == 0 ? LOW : HIGH);
+            lastBuzzerChange = millis();
+            buzzerTimeIndex++;
+        }
+        if (time == 0 || buzzerTimeIndex >= sizeof(buzzerTimes) / sizeof(uint16_t)) {
+            digitalWrite(PIN_BUZZER, LOW);
+            buzzerTimeIndex = -1;
+        }
+    }
+}
+
+
 void Scoreboard::onT1ColorNext() {
     if (!inConfigMode) return;
     uint8_t colorsLen = sizeof(COLORS) / sizeof(CRGB);
@@ -148,6 +214,7 @@ void Scoreboard::onT1ColorNext() {
         newColorIndex = (newColorIndex + 1) % colorsLen;
     }
     viewState.team1Color = newColorIndex;
+    beep(REGULAR);
     saveViewState();
     updateScoreBoard();
 }
@@ -162,6 +229,7 @@ void Scoreboard::onT1ColorPrev() {
         if (newColorIndex < 0) newColorIndex = colorsLen - 1;
     }
     viewState.team1Color = newColorIndex;
+    beep(REGULAR);
     saveViewState();
     updateScoreBoard();
 }
@@ -174,6 +242,7 @@ void Scoreboard::onT2ColorNext() {
         newColorIndex = (newColorIndex + 1) % colorsLen;
     }
     viewState.team2Color = newColorIndex;
+    beep(REGULAR);
     saveViewState();
     updateScoreBoard();
 }
@@ -188,6 +257,7 @@ void Scoreboard::onT2ColorPrev() {
     }
     if (newColorIndex < 0) newColorIndex = colorsLen - 1;
     viewState.team2Color = newColorIndex;
+    beep(REGULAR);
     saveViewState();
     updateScoreBoard();
 }
